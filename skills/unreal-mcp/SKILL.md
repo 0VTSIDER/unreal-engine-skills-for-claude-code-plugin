@@ -13,12 +13,12 @@ The connection can appear as `unreal-mcp-proxy` when the engine's optional proxy
 
 ## First step every time: discover the tool you need, then dispatch it via `call_tool`
 
-Tool search is on by default, so the MCP server advertises only three meta-tools for the whole session: `list_toolsets`, `describe_toolset`, and `call_tool`. Tool names like `BlueprintTools.create` or `SequencerTools.create_level_sequence` are **not in `tools/list`**. They are dispatched server-side through `call_tool` and never registered as native MCP tools. This is deliberate. It keeps your context window small and the prompt cache warm.
+Tool search is on by default, so the MCP server advertises only a few meta-tools for the whole session: `list_toolsets`, `describe_toolsets`, `describe_tools`, and `call_tool` from Unreal Engine 5.9, or `list_toolsets`, `describe_toolset`, and `call_tool` in 5.8. Use the names your `tools/list` shows. Tool names like `BlueprintTools.create` or `SequencerTools.create_level_sequence` are **not in `tools/list`**. They are dispatched server-side through `call_tool` and never registered as native MCP tools. This is deliberate. It keeps your context window small and the prompt cache warm.
 
 When you start work:
 
-1. Call `list_toolsets` to see what's registered, then `describe_toolset` on the candidate(s) to read their tool schemas. If you already know which toolset you need (the user said "make a Blueprint" → the Blueprint toolset), skip the listing and go straight to `describe_toolset` to confirm the available tools and their signatures.
-2. Invoke the tool with `call_tool`: pass `toolset_name`, `tool_name`, and an `arguments` object matching the schema you just read. The result comes back on the same turn. No extra round-trip needed.
+1. Call `list_toolsets` to see what's registered, then `describe_toolsets` with the candidate(s) in `toolset_names` to read their tool names and descriptions. It omits schemas by default: before you call a tool, read its input schema with `describe_tools`, passing `Toolset.Tool` names in `tool_names` (several at once), or set `include_schemas` to `true` for a small toolset you will use broadly. On 5.8, `describe_toolset` takes one `toolset_name` and always returns the schemas. If you already know which toolset you need (the user said "make a Blueprint" → the Blueprint toolset), skip the listing and go straight to `describe_toolsets`, or to `describe_tools` when you know the tool names.
+2. Invoke the tool with `call_tool`: pass `toolset_name`, `tool_name`, and an `arguments` object matching the schema you just read. From 5.9, `tool_name` can be the bare name or the prefixed `Toolset.Tool`, but keep `toolset_name` either way: without it, even a prefixed name is looked up as a top-level tool and is not found. The result comes back on the same turn. No extra round-trip needed.
 3. Top-level dispatch (omitting `toolset_name`) is reserved for tools registered directly on the MCP server and is rejected for `call_tool` itself.
 
 Missing tools do not prove that the editor is stopped. Check the configured `unreal-mcp` or `unreal-mcp-proxy` connection and follow `references/operations.md`. A proxy can stay connected while Unreal is unavailable, and a client can keep a stale catalog after recovery. `unreal_mcp_status` reports the proxy's session state, not current reachability. Verify recovery with a read-only Unreal tool call. For first-time configuration, follow `references/setup.md`.
@@ -28,9 +28,9 @@ Missing tools do not prove that the editor is stopped. Check the configured `unr
 Follow these rules to protect live editor state.
 
 - **Save first, then save again.** Tell the user to save the project (or call `AssetTools` save APIs) before any bulk change, and again after. MCP edits are not always undoable, especially across compilation boundaries. Treat anything that touches multiple assets as a destructive operation that needs a recovery point.
-- **Wait for compilation.** If C++ or shader compilation is in flight, your tool calls will hang or fail in confusing ways. To rebuild C++ from the running editor, drive `LiveCodingToolset.CompileLiveCoding` and wait on its result instead of asking the user to switch to the IDE. That tool blocks until the compile actually finishes and surfaces MSVC diagnostics.
+- **Wait for compilation.** If C++ or shader compilation is in flight, your tool calls will hang or fail in confusing ways. To rebuild C++ from the running editor on Windows, drive `LiveCodingToolset.CompileLiveCoding` and wait on its result instead of asking the user to switch to the IDE. That tool blocks until the compile actually finishes and surfaces MSVC diagnostics. Live Coding is Windows-only: if `list_toolsets` shows no `LiveCodingToolset` (macOS, Linux), close the editor, build the editor target with the engine's `Build.sh`, and relaunch.
 - **Control concurrent calls.** MCP accepts concurrent requests and handles dispatch synchronization. Asynchronous tools can overlap, and request order does not guarantee execution or completion order. Serialize dependent calls and mutations that can affect the same asset or editor state. Use parallel calls only for independent work when the tools support safe overlap. Multiple agents can use one editor, but their conflicting changes can cause adverse effects.
-- **Always check the result.** Blueprint compilation, widget creation, material edits: many tools return a status that flips between success and failure with no exception thrown on the wire. Read the response before moving on. Treat anything that isn't an explicit success as a stop.
+- **Always check the result.** Blueprint compilation, widget creation, material edits: most tools raise an error on failure, but some return a normal result that carries the failure instead: a `false` return value (e.g. `ConfigSettingsToolset.SaveSection` when the save fails), a compile status, or a list of errors. Read the response before moving on. Treat anything that isn't an explicit success as a stop.
 - **Mind PIE.** Editor-only tools (asset creation in particular) behave differently while Play-in-Editor is active. If a result looks wrong, check whether PIE is running and stop it if so.
 
 ## Project skills
@@ -48,7 +48,7 @@ A relevant project skill's instructions take precedence over your generic defaul
 ## Reference files
 
 - `references/setup.md`: first-time MCP server setup, client configuration, and optional proxy installation.
-- `references/operations.md`: console commands, settings, proxy recovery, and troubleshooting for missing tools or failed calls.
+- `references/operations.md`: console commands, settings, proxy recovery, troubleshooting for missing tools or failed calls, and known toolset quirks (optional parameters that must be passed as `null`, viewport screenshots, Live Coding off Windows).
 
 ## Companion skills
 

@@ -1,0 +1,16 @@
+{
+  "name": "unreal-engine-skills-fork",
+  "owner": {
+    "name": "0VTSIDER"
+  },
+  "metadata": {
+    "description": "Community fork of Epic Games' Unreal Engine Skills for Claude Code with pending fixes applied."
+  },
+  "plugins": [
+    {
+      "name": "unreal-engine-skills-for-claude-code",
+      "source": "./",
+      "description": "Community fork of Epic Games' Unreal Engine Skills for Claude Code: UE 5.9 meta-tools, Windows hook fix, known toolset quirks."
+    }
+  ]
+}

@@ -1,5 +1,24 @@
 # Unreal Engine Skills for Claude Code
 
+> **Unofficial community fork** of [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) (based on 3.1.2). Not affiliated with or endorsed by Epic Games. It applies fixes that are still open upstream:
+>
+> - UE 5.9 tool-search meta-tools `describe_toolsets` / `describe_tools` (upstream PR 16)
+> - SessionStart hook no longer hangs on Windows outside an Unreal project (upstream PR 13, issue 12)
+> - Plugin path quoted in `hooks/hooks.json` (upstream PR 5)
+> - Live Coding guidance marked Windows-only (upstream issue 6)
+> - "Known toolset quirks" in `skills/unreal-mcp/references/operations.md` (upstream issue 7)
+> - Clearer return-value rule in `create-toolset` (upstream issue 11)
+>
+> Install the fork:
+>
+> ```
+> /plugin marketplace add 0VTSIDER/unreal-engine-skills-for-claude-code-plugin
+> /plugin install unreal-engine-skills-for-claude-code@unreal-engine-skills-fork
+> ```
+>
+> Disable the official copy first if you have it (`/plugin disable unreal-engine-skills-for-claude-code@claude-plugins-official`): two copies with the same name conflict on hooks.
+
+
 Control Unreal Editor directly from Claude Code via MCP. Hundreds of tools exposed via Unreal's ToolsetRegistry across 30+ toolsets: actors, blueprints, materials, Niagara, Control Rigs, Sequencer, State Trees, widgets, Gameplay Ability System, automation testing, and more.
 
 ## Contents
@@ -22,7 +41,7 @@ Control Unreal Editor directly from Claude Code via MCP. Hundreds of tools expos
 
 Supported: **macOS**, **Linux**, and **Windows via Git Bash or WSL**.
 
-The `SessionStart` hook is a bash script (`hooks/unreal-context.sh`) invoked by `hooks/hooks.json` as `bash ${CLAUDE_PLUGIN_ROOT}/hooks/unreal-context.sh`. It requires a working `bash` on `PATH`:
+The `SessionStart` hook is a bash script (`hooks/unreal-context.sh`) invoked by `hooks/hooks.json` as `bash "${CLAUDE_PLUGIN_ROOT}/hooks/unreal-context.sh"`. It requires a working `bash` on `PATH`:
 
 - **macOS / Linux:** works out of the box.
 - **Windows:** install **Git for Windows** (provides Git Bash) or run Claude Code under **WSL**. Native PowerShell without one of those does not have `bash` on `PATH`, and the hook will not run. The plugin's MCP tools still work; you just lose the short project-context note the hook injects at session start. There is no separate PowerShell companion script today.
@@ -79,7 +98,7 @@ The proxy keeps the client-facing MCP session open while Unreal is unavailable a
 
 See [proxy setup](skills/unreal-mcp/references/setup.md#4-optional-install-the-proxy) for platform binaries and installation commands. See [proxy recovery](skills/unreal-mcp/references/operations.md#proxy-recovery) for status, cached catalogs, and connection failures.
 
-**Tool search** is enabled by default: the MCP server exposes three meta-tools (`list_toolsets`, `describe_toolset`, `call_tool`) instead of the full tool catalog, so Claude discovers toolsets on demand, the prompt cache stays warm, and discovered tools are callable on the same turn through `call_tool`. Toggle with the `bEnableToolSearch` setting in `[/Script/ModelContextProtocolEngine.ModelContextProtocolSettings]`; when disabled, every tool is registered upfront (path used by the hash-mapping commandlet). The model-facing usage contract lives in `skills/unreal-mcp/SKILL.md`.
+**Tool search** is enabled by default: the MCP server exposes a few meta-tools (`list_toolsets`, `describe_toolsets`, `describe_tools`, `call_tool` from Unreal Engine 5.9; `list_toolsets`, `describe_toolset`, `call_tool` in 5.8) instead of the full tool catalog, so Claude discovers toolsets on demand, the prompt cache stays warm, and discovered tools are callable on the same turn through `call_tool`. Toggle with the `bEnableToolSearch` setting in `[/Script/ModelContextProtocolEngine.ModelContextProtocolSettings]`; when disabled, every tool is registered upfront (path used by the hash-mapping commandlet). The model-facing usage contract lives in `skills/unreal-mcp/SKILL.md`.
 
 ## Security
 

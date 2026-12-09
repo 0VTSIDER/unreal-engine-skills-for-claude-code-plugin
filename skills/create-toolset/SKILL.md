@@ -23,7 +23,7 @@ A good toolset is:
 
 Work through these questions in order before touching any code.
 
-**1. Does the functionality already exist?** If the editor is running, call `list_toolsets` via MCP, then `describe_toolset` on anything relevant. If MCP isn't available, search the codebase for folders named `Toolsets` and read the C++ headers or Python toolset files there. If the capability is already exposed, there's nothing to do. Tell the user and point them to the right tool.
+**1. Does the functionality already exist?** If the editor is running, call `list_toolsets` via MCP, then `describe_toolsets` (`describe_toolset` in 5.8) on anything relevant. If MCP isn't available, search the codebase for folders named `Toolsets` and read the C++ headers or Python toolset files there. If the capability is already exposed, there's nothing to do. Tell the user and point them to the right tool.
 
 **2. Is the request more general than it sounds?** Users often ask for something domain-specific that is actually an instance of a broader pattern. Before looking for a domain toolset, ask whether the capability truly belongs to that domain or whether it applies more widely. For example, a request for "read blueprint asset metadata" sounds like it belongs in `BlueprintTools`, but metadata applies to all assets, so the right place is `AssetTools`. Solving it generically is almost always better than solving it narrowly.
 
@@ -45,7 +45,7 @@ These apply in both C++ and Python:
 - **Don't duplicate existing tools.** For example, `ObjectTools` already handles generic UObject property get/set.
 - **Documentation is required.** Every toolset and every tool call must be documented. See the Documentation section below.
 - **Use real types.** Parameters and return values should be the actual type (`int32`, `FVector`, `TArray<FString>`, a struct, etc.). The ToolsetRegistry handles serialization automatically. Converting to or from a JSON-formatted string inside a tool call is a code smell. A string type should mean it's genuinely a string, not structured data in disguise.
-- **Return values carry data, not status.** Returning normally means success; raising means failure. Never return a boolean, error string, or result wrapper to communicate an error. Raise instead.
+- **Return values carry data, not status.** Returning normally means success; raising means failure. A tool that only performs an action returns `void` (`None`). Return a `bool` only when it answers a question (e.g. `IsPIERunning`) or reports whether anything changed. Never return `false`, an error string, or a result wrapper to communicate an error. Raise instead. Some engine toolsets still return `true` on success; don't copy that pattern.
 - **All tool methods are static.** No instance state.
 - **Tests are mandatory.** Every tool must have test coverage. See the Testing section below.
 
@@ -231,7 +231,7 @@ TArray<UMyThing*> UMyToolset::FindThings(const FString& NamePattern)
 
 ### Tests
 
-Before running tests, compile your changes with `LiveCodingToolset.CompileLiveCoding`. It blocks until done and surfaces MSVC diagnostics. Fix any compile errors before proceeding.
+Before running tests, compile your changes with `LiveCodingToolset.CompileLiveCoding` (Windows only). It blocks until done and surfaces MSVC diagnostics. On macOS and Linux `LiveCodingToolset` isn't registered: close the editor and build the editor target instead. Fix any compile errors before proceeding.
 
 Every tool needs test coverage for both the success path and every error path. Write at least one test that confirms the tool does what it says, and a separate test for each condition that raises. Use the `BEGIN_DEFINE_SPEC` / `END_DEFINE_SPEC` pattern. Read existing tests in `Plugins/Experimental/Toolsets` for reference. Place tests near the toolset and follow the convention in the same plugin:
 
