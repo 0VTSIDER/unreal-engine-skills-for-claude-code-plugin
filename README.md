@@ -1,6 +1,6 @@
 # Unreal Engine Skills for Claude Code
 
-> **Unofficial community fork** of [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) (based on 3.1.2). Not affiliated with or endorsed by Epic Games. It applies fixes that are still open upstream:
+> **Unofficial community fork** of [EpicGames/unreal-engine-skills-for-claude-code-plugin](https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin) (based on 3.1.2). Not affiliated with or endorsed by Epic Games. The original plugin is by Epic Games (author Thomas Mansencal), MIT licensed; see `LICENSE`. It applies fixes that are still open upstream:
 >
 > - UE 5.9 tool-search meta-tools `describe_toolsets` / `describe_tools` (upstream PR 16)
 > - SessionStart hook no longer hangs on Windows outside an Unreal project (upstream PR 13, issue 12)
