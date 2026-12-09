@@ -84,7 +84,7 @@ Adjust the URL if the port or path was overridden in step 2.
 
 Use this option if you want the client session to survive editor shutdown and startup. The editor must still run for live tool calls.
 
-Check whether your engine includes `Engine/Plugins/Experimental/ModelContextProtocol/Extras/Proxy`. If it is absent, keep the direct HTTP setup.
+Check whether your engine includes the proxy binary for your platform under `Engine/Plugins/Experimental/ModelContextProtocol/Extras/Proxy/Bin` (table below). Some installed builds ship the `Extras/Proxy` folder with licence files only. If the binary is absent, keep the direct HTTP setup.
 
 Choose the binary for the operating system where the MCP client runs:
 

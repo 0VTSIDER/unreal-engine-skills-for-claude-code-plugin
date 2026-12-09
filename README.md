@@ -8,6 +8,7 @@
 > - Live Coding guidance marked Windows-only (upstream issue 6)
 > - "Known toolset quirks" in `skills/unreal-mcp/references/operations.md` (upstream issue 7)
 > - Clearer return-value rule in `create-toolset` (upstream issue 11)
+> - Examples use toolset names that exist in 5.9; proxy check looks for the binary, not the folder
 >
 > Install the fork:
 >

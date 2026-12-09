@@ -13,7 +13,7 @@ The connection can appear as `unreal-mcp-proxy` when the engine's optional proxy
 
 ## First step every time: discover the tool you need, then dispatch it via `call_tool`
 
-Tool search is on by default, so the MCP server advertises only a few meta-tools for the whole session: `list_toolsets`, `describe_toolsets`, `describe_tools`, and `call_tool` from Unreal Engine 5.9, or `list_toolsets`, `describe_toolset`, and `call_tool` in 5.8. Use the names your `tools/list` shows. Tool names like `BlueprintTools.create` or `SequencerTools.create_level_sequence` are **not in `tools/list`**. They are dispatched server-side through `call_tool` and never registered as native MCP tools. This is deliberate. It keeps your context window small and the prompt cache warm.
+Tool search is on by default, so the MCP server advertises only a few meta-tools for the whole session: `list_toolsets`, `describe_toolsets`, `describe_tools`, and `call_tool` from Unreal Engine 5.9, or `list_toolsets`, `describe_toolset`, and `call_tool` in 5.8. Use the names your `tools/list` shows. Tool names like `EditorToolset.LevelToolset.LoadLevel` or `LiveCodingToolset.LiveCodingToolset.CompileLiveCoding` (5.9 names; they differ between engine versions) are **not in `tools/list`**. They are dispatched server-side through `call_tool` and never registered as native MCP tools. This is deliberate. It keeps your context window small and the prompt cache warm.
 
 When you start work:
 
@@ -27,8 +27,8 @@ Missing tools do not prove that the editor is stopped. Check the configured `unr
 
 Follow these rules to protect live editor state.
 
-- **Save first, then save again.** Tell the user to save the project (or call `AssetTools` save APIs) before any bulk change, and again after. MCP edits are not always undoable, especially across compilation boundaries. Treat anything that touches multiple assets as a destructive operation that needs a recovery point.
-- **Wait for compilation.** If C++ or shader compilation is in flight, your tool calls will hang or fail in confusing ways. To rebuild C++ from the running editor on Windows, drive `LiveCodingToolset.CompileLiveCoding` and wait on its result instead of asking the user to switch to the IDE. That tool blocks until the compile actually finishes and surfaces MSVC diagnostics. Live Coding is Windows-only: if `list_toolsets` shows no `LiveCodingToolset` (macOS, Linux), close the editor, build the editor target with the engine's `Build.sh`, and relaunch.
+- **Save first, then save again.** Tell the user to save the project (or call the asset toolset's save tools, `EditorToolset.AssetToolset` in 5.9) before any bulk change, and again after. MCP edits are not always undoable, especially across compilation boundaries. Treat anything that touches multiple assets as a destructive operation that needs a recovery point.
+- **Wait for compilation.** If C++ or shader compilation is in flight, your tool calls will hang or fail in confusing ways. To rebuild C++ from the running editor on Windows, drive `LiveCodingToolset.CompileLiveCoding` and wait on its result instead of asking the user to switch to the IDE. That tool blocks until the compile actually finishes and surfaces MSVC diagnostics. Live Coding must be enabled in Editor Preferences. Live Coding is Windows-only: if `list_toolsets` shows no `LiveCodingToolset` (macOS, Linux), close the editor, build the editor target with the engine's `Build.sh`, and relaunch.
 - **Control concurrent calls.** MCP accepts concurrent requests and handles dispatch synchronization. Asynchronous tools can overlap, and request order does not guarantee execution or completion order. Serialize dependent calls and mutations that can affect the same asset or editor state. Use parallel calls only for independent work when the tools support safe overlap. Multiple agents can use one editor, but their conflicting changes can cause adverse effects.
 - **Always check the result.** Blueprint compilation, widget creation, material edits: most tools raise an error on failure, but some return a normal result that carries the failure instead: a `false` return value (e.g. `ConfigSettingsToolset.SaveSection` when the save fails), a compile status, or a list of errors. Read the response before moving on. Treat anything that isn't an explicit success as a stop.
 - **Mind PIE.** Editor-only tools (asset creation in particular) behave differently while Play-in-Editor is active. If a result looks wrong, check whether PIE is running and stop it if so.
@@ -39,7 +39,7 @@ A project or plugin can register **Agent Skills**: named bundles of instructions
 
 Check for them the same way you discover tools, and do it whenever you start unfamiliar work in a project rather than just once:
 
-1. Call `AgentSkillToolset.ListSkills` (through `call_tool`) to see what skills the project registers. Each entry carries a short description of what it covers and when it applies.
+1. Call `AgentSkillToolset.ListSkills` (through `call_tool`; the toolset is registered as `ToolsetRegistry.AgentSkillToolset` in 5.9) to see what skills the project registers. Each entry carries a short description of what it covers and when it applies.
 2. If a skill's description looks relevant to what the user asked, call `AgentSkillToolset.GetSkills` on it to load the full instructions, then follow them.
 3. If nothing matches, fall back to the tool-discovery flow above.
 
